@@ -1,25 +1,224 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>متابعة البورصة المصرية</title>
-  <meta name="theme-color" content="#0b5d3b">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <style>
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-            background: #f2f4f7; color: #1c2530; min-height: 100vh;
-      }
-      header {
-            background: #0b5d3b; color: #fff; padding: 14px 16px;
-            position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,.15);
-      }
-      header h1 { font-size: 1.15rem; font-weight: 700; }
-      header .sub { font-size: .78rem; opacity: .9; margin-top: 4px; line-height: 1.5; }
-      .market { 
-  </style></title>
-  </head>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>متابعة البورصة المصرية</title>
+<meta name="theme-color" content="#0b5d3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: #f2f4f7; color: #1c2530; min-height: 100vh;
+  }
+  header {
+    background: #0b5d3b; color: #fff; padding: 14px 16px;
+    position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; }
+  header .sub { font-size: .78rem; opacity: .9; margin-top: 4px; line-height: 1.5; }
+  .market { display:inline-block; margin-top:6px; font-size:.75rem; background:rgba(255,255,255,.15);
+    padding:2px 10px; border-radius:12px; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 12px 40px; }
+  .adder { display: flex; gap: 8px; margin-bottom: 6px; }
+  .adder input {
+    flex: 1; padding: 11px 12px; font-size: 1rem; border: 1px solid #c9d2dc;
+    border-radius: 10px; background: #fff;
+  }
+  .adder button, .refresh {
+    padding: 11px 18px; font-size: 1rem; border: 0; border-radius: 10px;
+    background: #0b5d3b; color: #fff; cursor: pointer;
+  }
+  .refresh { background:#fff; color:#0b5d3b; border:1px solid #0b5d3b; width:100%; margin-top:10px; }
+  .hint { font-size: .75rem; color: #66727f; margin: 4px 2px 12px; }
+  .card {
+    background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(16,24,40,.08);
+  }
+  .row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tick { font-weight: 700; font-size: 1.05rem; }
+  .name { font-size: .82rem; color: #66727f; margin-top: 2px; }
+  .price-block { text-align: left; }
+  .price { font-weight: 700; font-size: 1.1rem; direction: ltr; }
+  .chg { font-size: .85rem; direction: ltr; margin-top: 2px; }
+  .up { color: #0a7a3d; } .down { color: #c0392b; } .flat { color: #66727f; }
+  .row-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
+    font-size: .75rem; color: #66727f; }
+  .row-bottom a { color: #2b6cb0; text-decoration: none; }
+  .del { border: 0; background: none; color: #b0b8c2; font-size: 1.05rem; cursor: pointer; padding: 4px 8px; }
+  .del:hover { color: #c0392b; }
+  #status { text-align: center; font-size: .78rem; color: #66727f; margin: 12px 0; }
+  #err { display:none; background:#fdecea; color:#a02c22; font-size:.8rem; border-radius:8px;
+    padding:8px 12px; margin-bottom:10px; }
+  footer { text-align:center; font-size:.72rem; color:#8a94a1; padding: 10px 16px 26px; line-height:1.7; }
+  .empty { text-align:center; color:#66727f; font-size:.9rem; padding: 30px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>متابعة البورصة المصرية</h1>
+  <div class="sub">الأسعار من TradingView ومتأخرة حوالي ١٥ دقيقة حسب قواعد البورصة. للسعر اللحظي استخدم تطبيق التداول بتاعك.</div>
+  <span class="market" id="marketState"></span>
+</header>
+<main>
+  <div id="err"></div>
+  <div class="adder">
+    <input id="pick" list="symbolsList" placeholder="اكتب اسم أو كود السهم…" autocomplete="off">
+    <datalist id="symbolsList"></datalist>
+    <button id="addBtn">ضيف</button>
+  </div>
+  <div class="hint">قايمتك بتتحفظ على موبايلك بس، مش على أي سيرفر.</div>
+  <div id="list"></div>
+  <div id="status"></div>
+  <button class="refresh" id="refreshBtn">تحديث الأسعار</button>
+</main>
+<footer>
+  مصدر البيانات: TradingView — بورصة مصر (EGX). الأسعار متأخرة نحو ١٥ دقيقة.<br>
+  كل سهم بيوصلك بصفحته على TradingView لمزيد من التفاصيل.
+</footer>
+<script>
+const LS_KEY = 'egx-watchlist-v1';
+const DEFAULT_LIST = ['COMI','ETEL','SWDY','ESRS','HRHO'];
+let symbols = [];
+let watch = load();
+
+function load(){
+  try { const v = JSON.parse(localStorage.getItem(LS_KEY)); if (Array.isArray(v)) return v; } catch(e){}
+  return DEFAULT_LIST.slice();
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(watch)); }
+
+async function loadSymbols(){
+  const r = await fetch('symbols.json');
+  symbols = await r.json();
+  const dl = document.getElementById('symbolsList');
+  dl.innerHTML = symbols.map(s => `<option value="${s.t} — ${s.n}"></option>`).join('');
+}
+
+function dec(ps, mm){
+  if (!ps || !mm) return 2;
+  return Math.max(0, Math.round(Math.log10(ps / mm)));
+}
+function fmt(v, d){
+  if (v == null) return '—';
+  return v.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+}
+function fmtVol(v){
+  if (v == null) return '—';
+  return v.toLocaleString('en-US');
+}
+
+async function refresh(){
+  const err = document.getElementById('err');
+  err.style.display = 'none';
+  if (!watch.length){ render([]); document.getElementById('status').textContent=''; return; }
+  try {
+    const r = await fetch('https://scanner.tradingview.com/egypt/scan', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        symbols: {tickers: watch.map(t => 'EGX:' + t), query: {types: []}},
+        columns: ['name','close','change','change_abs','volume','description','pricescale','minmov','update_mode']
+      })
+    });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    const byTick = {};
+    (j.data || []).forEach(row => { byTick[row.s.replace('EGX:','')] = row.d; });
+    render(byTick);
+    const now = new Date();
+    document.getElementById('status').textContent =
+      'آخر تحديث: ' + now.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit', second:'2-digit', timeZone:'Africa/Cairo'}) + ' بتوقيت القاهرة';
+  } catch(e){
+    err.textContent = 'تعذر تحديث الأسعار دلوقتي. اتأكد من الإنترنت وحاول تاني.';
+    err.style.display = 'block';
+  }
+}
+
+function render(byTick){
+  const list = document.getElementById('list');
+  if (!watch.length){
+    list.innerHTML = '<div class="empty">القايمة فاضية. دوّر على سهم فوق وضيفه.</div>';
+    return;
+  }
+  list.innerHTML = watch.map(t => {
+    const d = byTick[t];
+    const meta = symbols.find(s => s.t === t);
+    const name = (d && d[5]) || (meta && meta.n) || '';
+    if (!d){
+      return `<div class="card"><div class="row-top"><div><span class="tick">${t}</span>
+        <div class="name">${name}</div></div>
+        <button class="del" data-del="${t}">✕</button></div>
+        <div class="row-bottom"><span>مفيش بيانات</span>
+        <a href="https://www.tradingview.com/symbols/EGX-${t}/" target="_blank" rel="noopener">صفحة السهم</a></div></div>`;
+    }
+    const decimals = dec(d[6], d[7]);
+    const chgCls = d[2] > 0 ? 'up' : (d[2] < 0 ? 'down' : 'flat');
+    const arrow = d[2] > 0 ? '▲' : (d[2] < 0 ? '▼' : '•');
+    return `<div class="card">
+      <div class="row-top">
+        <div><span class="tick">${t}</span><div class="name">${name}</div></div>
+        <div class="price-block">
+          <div class="price">${fmt(d[1], decimals)} ج.م</div>
+          <div class="chg ${chgCls}">${arrow} ${fmt(d[3], decimals)} (${fmt(d[2], 2)}%)</div>
+        </div>
+        <button class="del" data-del="${t}">✕</button>
+      </div>
+      <div class="row-bottom">
+        <span>حجم التداول: ${fmtVol(d[4])}</span>
+        <a href="https://www.tradingview.com/symbols/EGX-${t}/" target="_blank" rel="noopener">صفحة السهم على TradingView</a>
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+    watch = watch.filter(x => x !== b.getAttribute('data-del'));
+    save(); refresh();
+  }));
+}
+
+function addFromInput(){
+  const inp = document.getElementById('pick');
+  const raw = inp.value.trim();
+  if (!raw) return;
+  let tick = null;
+  const m = raw.match(/^([A-Za-z0-9.]+)/);
+  if (m && symbols.some(s => s.t === m[1].toUpperCase())) tick = m[1].toUpperCase();
+  if (!tick){
+    const byName = symbols.find(s => s.n === raw || (raw.includes(s.n) && s.n.length > 3));
+    if (byName) tick = byName.t;
+  }
+  if (!tick){ tick = raw.toUpperCase(); }
+  if (!watch.includes(tick)) { watch.push(tick); save(); refresh(); }
+  inp.value = '';
+}
+
+function marketState(){
+  const el = document.getElementById('marketState');
+  try {
+    const now = new Date(new Date().toLocaleString('en-US', {timeZone: 'Africa/Cairo'}));
+    const day = now.getDay();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const open = day >= 0 && day <= 4 && mins >= 600 && mins < 870;
+    el.textContent = open ? 'السوق مفتوح دلوقتي' : 'السوق مقفول — الأسعار لآخر جلسة';
+  } catch(e){ el.textContent = ''; }
+}
+
+document.getElementById('addBtn').addEventListener('click', addFromInput);
+document.getElementById('pick').addEventListener('keydown', e => { if (e.key === 'Enter') addFromInput(); });
+document.getElementById('refreshBtn').addEventListener('click', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+marketState();
+loadSymbols().then(refresh);
+setInterval(refresh, 60000);
+setInterval(marketState, 60000);
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

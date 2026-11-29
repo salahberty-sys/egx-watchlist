@@ -117,7 +117,7 @@ async function refresh(){
   try {
     const r = await fetch('https://scanner.tradingview.com/egypt/scan', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'text/plain;charset=UTF-8'},
       body: JSON.stringify({
         symbols: {tickers: watch.map(t => 'EGX:' + t), query: {types: []}},
         columns: ['name','close','change','change_abs','volume','description','pricescale','minmov','update_mode']

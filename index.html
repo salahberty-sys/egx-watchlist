@@ -54,6 +54,18 @@
     padding:8px 12px; margin-bottom:10px; }
   footer { text-align:center; font-size:.72rem; color:#8a94a1; padding: 10px 16px 26px; line-height:1.7; }
   .empty { text-align:center; color:#66727f; font-size:.9rem; padding: 30px 10px; }
+
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tabs button { flex:1; padding:10px; font-size:1rem; border:1px solid #0b5d3b; background:#fff; color:#0b5d3b; border-radius:10px; cursor:pointer; }
+  .tabs button.on { background:#0b5d3b; color:#fff; }
+  .nfilter { display:flex; gap:8px; margin-bottom:10px; }
+  .nfilter button { padding:6px 14px; font-size:.85rem; border:1px solid #c9d2dc; background:#fff; border-radius:16px; cursor:pointer; }
+  .nfilter button.on { background:#e6f2ec; border-color:#0b5d3b; color:#0b5d3b; }
+  .news { display:block; background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:10px; box-shadow:0 1px 3px rgba(16,24,40,.08); color:inherit; text-decoration:none; }
+  .news .nt { font-size:.95rem; line-height:1.6; font-weight:600; }
+  .news .nm { font-size:.74rem; color:#66727f; margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .news .tag { background:#eef2f6; border-radius:8px; padding:1px 8px; direction:ltr; }
+  .ndisc { font-size:.74rem; color:#66727f; background:#fff8e1; border-radius:8px; padding:8px 12px; margin-bottom:10px; line-height:1.6; }
 </style>
 </head>
 <body>
@@ -63,6 +75,14 @@
   <span class="market" id="marketState"></span>
 </header>
 <main>
+  <div class="tabs"><button id="tabW" class="on">متابعة الأسهم</button><button id="tabN">📰 أخبار الأسهم</button></div>
+  <div id="newsView" style="display:none">
+    <div class="ndisc">أخبار للمعلومات فقط، مش نصيحة بيع أو شراء. كل خبر ليه مصدره ورابطه. الأخبار بتتحدث تلقائيًا كل كام ساعة وممكن تتأخر عن الحدث.</div>
+    <div class="nfilter"><button id="fMine" class="on">أسهمي</button><button id="fAll">كل أخبار البورصة</button></div>
+    <div id="newsList"></div>
+    <div id="newsStatus" style="text-align:center;font-size:.78rem;color:#66727f;margin:12px 0"></div>
+  </div>
+  <div id="watchView">
   <div id="err"></div>
   <div class="adder">
     <input id="pick" list="symbolsList" placeholder="اكتب اسم أو كود السهم…" autocomplete="off">
@@ -73,10 +93,12 @@
   <div id="list"></div>
   <div id="status"></div>
   <button class="refresh" id="refreshBtn">تحديث الأسعار</button>
+  </div>
 </main>
 <footer>
   مصدر البيانات: TradingView — بورصة مصر (EGX). الأسعار متأخرة نحو ١٥ دقيقة.<br>
-  كل سهم بيوصلك بصفحته على TradingView لمزيد من التفاصيل.
+  كل سهم بيوصلك بصفحته على TradingView لمزيد من التفاصيل.<br>
+  الأخبار من Reuters وQuartr وغيرهم عبر TradingView، للمعلومات فقط وليست نصيحة استثمارية.
 </footer>
 <script>
 const LS_KEY = 'egx-watchlist-v1';
@@ -209,6 +231,42 @@ document.getElementById('addBtn').addEventListener('click', addFromInput);
 document.getElementById('pick').addEventListener('keydown', e => { if (e.key === 'Enter') addFromInput(); });
 document.getElementById('refreshBtn').addEventListener('click', refresh);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+let newsData = null, newsMode = 'mine';
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+async function loadNews(){
+  const st = document.getElementById('newsStatus');
+  try {
+    const r = await fetch('news.json?t=' + Date.now(), {cache:'no-store'});
+    if (!r.ok) throw new Error('http');
+    newsData = await r.json();
+    st.textContent = 'آخر تحديث للأخبار: ' + new Date(newsData.updated*1000).toLocaleString('ar-EG', {timeZone:'Africa/Cairo', dateStyle:'medium', timeStyle:'short'}) + ' بتوقيت القاهرة';
+  } catch(e){ st.textContent = 'تعذر تحميل الأخبار دلوقتي.'; }
+  renderNews();
+}
+function renderNews(){
+  const box = document.getElementById('newsList');
+  if (!newsData){ box.innerHTML=''; return; }
+  let items = newsData.items;
+  if (newsMode === 'mine') items = items.filter(i => i.syms.some(s => watch.includes(s)));
+  if (!items.length){ box.innerHTML = '<div class="empty">' + (newsMode==='mine' ? 'مفيش أخبار جديدة على أسهم قايمتك. جرب "كل أخبار البورصة".' : 'مفيش أخبار.') + '</div>'; return; }
+  box.innerHTML = items.slice(0,40).map(i => {
+    const d = new Date(i.published*1000).toLocaleDateString('ar-EG', {timeZone:'Africa/Cairo', day:'numeric', month:'long'});
+    const tags = i.syms.filter(s => s !== 'EGX30').slice(0,4).map(s => '<span class="tag">'+esc(s)+'</span>').join('') + (i.syms.includes('EGX30') ? '<span class="tag">EGX30</span>' : '');
+    return '<a class="news" href="'+esc(i.url)+'" target="_blank" rel="noopener"><div class="nt">'+esc(i.title)+'</div><div class="nm"><span>'+esc(i.source)+'</span><span>•</span><span>'+d+'</span>'+tags+'</div></a>';
+  }).join('');
+}
+function showTab(n){
+  document.getElementById('newsView').style.display = n ? 'block' : 'none';
+  document.getElementById('watchView').style.display = n ? 'none' : 'block';
+  document.getElementById('tabN').classList.toggle('on', n);
+  document.getElementById('tabW').classList.toggle('on', !n);
+  if (n) loadNews();
+}
+document.getElementById('tabW').addEventListener('click', () => showTab(false));
+document.getElementById('tabN').addEventListener('click', () => showTab(true));
+document.getElementById('fMine').addEventListener('click', () => { newsMode='mine'; fMine.classList.add('on'); fAll.classList.remove('on'); renderNews(); });
+document.getElementById('fAll').addEventListener('click', () => { newsMode='all'; fAll.classList.add('on'); fMine.classList.remove('on'); renderNews(); });
 
 marketState();
 loadSymbols().then(refresh);

@@ -1,4 +1,4 @@
-const CACHE = 'egx-watchlist-v4';
+const CACHE = 'egx-watchlist-v5';
 const SHELL = ['./', 'index.html', 'symbols.json', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -8,6 +8,6 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (url.hostname === 'scanner.tradingview.com') return; // always network
+  if (url.hostname === 'scanner.tradingview.com' || url.pathname.endsWith('news.json')) return; // always network
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
 });
